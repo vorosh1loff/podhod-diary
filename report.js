@@ -1,4 +1,4 @@
-import { formatDate, formatStart, number, plural } from './model.js';
+import { MUSCLES, formatDate, formatStart, number, plural, workoutStats } from './model.js';
 
 const reportMonth = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const margin = 15;
@@ -80,6 +80,17 @@ export async function workoutReport(workouts, exercises, period, month) {
   const columns = ['Подход', 'Вес, кг', 'Повторы'];
   const setCount = count => plural(count, 'подход', 'подхода', 'подходов');
   header();
+
+  const { sets, directSets, indirectSets } = workoutStats({ items: sorted.flatMap(workout => workout.items) });
+  const muscles = Object.keys(MUSCLES).sort((a, b) =>
+    directSets[b] + indirectSets[b] - directSets[a] - indirectSets[a]);
+  text('Подходы по мышцам', 16, 8);
+  text(`Всего за период — ${setCount(sets)}`, 11, 7, '#4c5666');
+  tableRow(['Группа мышц', 'Прямые', 'Вспомогательные'], true);
+  for (const key of muscles) {
+    tableRow([MUSCLES[key], number(directSets[key]), number(indirectSets[key])]);
+  }
+  y += 7;
 
   for (const workout of sorted) {
     const date = formatDate(workout.date);
