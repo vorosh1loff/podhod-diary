@@ -261,7 +261,7 @@ export function workoutView(workout, { date, history = false, template = false, 
       </div>
       ${!workout.items.length ? '<p class="muted empty-workout">Выберите упражнение из каталога или создайте своё.</p>' : ''}
     </section>
-    ${loadView(stats, unit)}
+    ${loadView(stats, unit, template)}
     ${template ? '' : `<div class="report-action">${action('report-workout', 'Экспорт тренировки', 'download')}</div>`}`;
 }
 
@@ -299,12 +299,12 @@ function weeklyLoadView(week, selectedDate, isCurrentWeek) {
     </div>
     <div id="daily-load" ${selected ? '' : 'hidden'}>${selected ? `<h3>Подходы за ${formatDate(selected.date)}</h3>
       <p class="muted">Всего — ${plural(selected.sets, 'подход', 'подхода', 'подходов')}</p>
-      ${dailyMuscleTable(selected)}` : ''}</div>
-    ${loadMethod(true)}
+      ${muscleSetsTable(selected)}` : ''}</div>
+    ${loadMethod('week')}
   </section>`;
 }
 
-function dailyMuscleTable({ directSets, indirectSets }) {
+function muscleSetsTable({ directSets, indirectSets }) {
   const ranked = Object.keys(MUSCLES).sort((a, b) =>
     directSets[b] + indirectSets[b] - directSets[a] - indirectSets[a]);
   return `<table class="muscle-table">
@@ -315,7 +315,14 @@ function dailyMuscleTable({ directSets, indirectSets }) {
   </table>`;
 }
 
-function loadView(stats, unit) {
+function loadView(stats, unit, template) {
+  if (!template) {
+    return `<section class="load-panel section" aria-labelledby="load-title">
+      <div class="section-heading load-heading"><h2 id="load-title">Подходы по мышцам</h2></div>
+      ${muscleSetsTable(stats)}
+      ${loadMethod('workout')}
+    </section>`;
+  }
   const kg = unit === 'kg';
   return `<section class="load-panel section" aria-labelledby="load-title">
     <div class="section-heading load-heading"><h2 id="load-title">Нагрузка по мышцам</h2>${unitPicker(kg)}</div>
@@ -336,11 +343,11 @@ function loadTable(values, kg) {
     </table>`;
 }
 
-function loadMethod(weekly = false) {
+function loadMethod(context = 'template') {
   return `<details class="method load-method">
       <summary class="button secondary">${icon('info', 18)} Как считаем ${icon('next', 14)}</summary>
-      ${weekly ? `<p>На графике каждый записанный подход учитывается один раз, включая подходы без веса.</p>
-      <p>В таблице за день подход засчитывается как прямой для каждой основной группы упражнения и как вспомогательный для каждой вспомогательной группы.</p>` : `<p>Один подход даёт 1 балл каждой основной группе и 0,5 каждой вспомогательной.</p>
+      ${context === 'week' ? '<p>На графике каждый записанный подход учитывается один раз, включая подходы без веса.</p>' : ''}
+      ${context !== 'template' ? `<p>В таблице подход засчитывается как прямой для каждой основной группы упражнения и как вспомогательный для каждой вспомогательной группы.</p>` : `<p>Один подход даёт 1 балл каждой основной группе и 0,5 каждой вспомогательной.</p>
       <p>В кг считаем объём: вес × повторы. Для основной группы засчитывается весь объём подхода, для вспомогательной — половина. Поэтому значения по мышцам могут пересекаться.</p>
       <p>При 0 кг подход даёт баллы. Длина полос показывает нагрузку относительно самой нагруженной группы.</p>`}
     </details>`;

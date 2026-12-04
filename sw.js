@@ -1,4 +1,4 @@
-const revision = "0bb3ccbf4fd9c88a";
+const revision = "f571119a4517bb5b";
 const files = ["./app.js","./exercise-reorder.js","./graphics.js","./icons/apple-touch-icon.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./icons/source.svg","./","./manifest.webmanifest","./model.js","./report.js","./storage.js","./styles.css","./views.js","./vendor/jspdf-4.2.1.min.js","./vendor/LiberationSans-Regular.ttf"];
 const scope = new URL(self.registration.scope);
 const prefix = `podhod:${scope.pathname}:`;
