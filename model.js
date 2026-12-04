@@ -57,7 +57,7 @@ export function currentWeek(workouts, date = today()) {
   const days = Array.from({ length: 7 }, (_, index) => {
     const day = new Date(monday);
     day.setUTCDate(day.getUTCDate() + index);
-    return { date: day.toISOString().slice(0, 10), count: 0, load: emptyLoad(), muscleKg: emptyLoad() };
+    return { date: day.toISOString().slice(0, 10), count: 0, sets: 0, directSets: emptyLoad(), indirectSets: emptyLoad() };
   });
   const byDate = new Map(days.map(day => [day.date, day]));
   for (const workout of workouts) {
@@ -65,9 +65,10 @@ export function currentWeek(workouts, date = today()) {
     if (!day) continue;
     day.count += 1;
     const stats = workoutStats(workout);
+    day.sets += stats.sets;
     for (const key of Object.keys(MUSCLES)) {
-      day.load[key] += stats.load[key];
-      day.muscleKg[key] += stats.muscleKg[key];
+      day.directSets[key] += stats.directSets[key];
+      day.indirectSets[key] += stats.indirectSets[key];
     }
   }
   return { start: days[0].date, end: days.at(-1).date, days };
@@ -84,6 +85,8 @@ export function workoutStats(workout) {
   let volume = 0;
   const load = emptyLoad();
   const muscleKg = emptyLoad();
+  const directSets = emptyLoad();
+  const indirectSets = emptyLoad();
   for (const item of workout.items) {
     sets += item.sets.length;
     let itemVolume = 0;
@@ -93,15 +96,17 @@ export function workoutStats(workout) {
     }
     volume += itemVolume;
     for (const key of item.primary) {
+      directSets[key] += item.sets.length;
       load[key] += item.sets.length;
       muscleKg[key] += itemVolume;
     }
     for (const key of item.secondary) {
+      indirectSets[key] += item.sets.length;
       load[key] += item.sets.length * 0.5;
       muscleKg[key] += itemVolume * 0.5;
     }
   }
-  return { sets, reps, volume, load, muscleKg };
+  return { sets, reps, volume, load, muscleKg, directSets, indirectSets };
 }
 
 const check = (valid, message) => { if (!valid) throw new Error(message); };

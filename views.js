@@ -67,7 +67,7 @@ export function journal(state, selectedLoadDate, loadWeekOffset = 0, inbodyOpen 
       </ul>
     </section>
     ${nextTrainingView(state, currentDate)}
-    ${weeklyLoadView(loadWeek, state.loadUnit, selectedLoadDate, loadWeekOffset === 0)}
+    ${weeklyLoadView(loadWeek, selectedLoadDate, loadWeekOffset === 0)}
     ${inbodySummary(state.measurements ?? [], state.inbodyMetric, inbodyOpen, bodyHeight(state))}`;
 }
 
@@ -278,33 +278,41 @@ function unitPicker(kg) {
   </div>`;
 }
 
-function weeklyLoadView(week, unit, selectedDate, isCurrentWeek) {
-  const kg = unit === 'kg';
-  const field = kg ? 'muscleKg' : 'load';
-  const values = week.days.map(day => Object.values(day[field]).reduce((sum, value) => sum + value, 0));
-  const max = Math.max(...values) || 1;
+function weeklyLoadView(week, selectedDate, isCurrentWeek) {
+  const max = Math.max(...week.days.map(day => day.sets)) || 1;
   const selected = week.days.find(day => day.date === selectedDate);
   return `<section class="load-panel section" aria-labelledby="weekly-load-title">
-    <div class="section-heading load-heading"><h2 id="weekly-load-title">Нагрузка за неделю</h2>${unitPicker(kg)}</div>
+    <div class="section-heading load-heading"><h2 id="weekly-load-title">Подходы за неделю</h2></div>
     <div class="load-week-nav" role="group" aria-label="Выбор недели">
       ${iconButton('load-week-prev', 'Предыдущая неделя', 'previous')}
       <p class="week-dates">${shortDate(week.start)} — ${shortDate(week.end)}</p>
       ${iconButton('load-week-next', 'Следующая неделя', 'next', isCurrentWeek ? 'disabled' : '')}
     </div>
-    <div class="weekly-bars" role="group" aria-label="Нагрузка по дням недели">
+    <div class="weekly-bars" role="group" aria-label="Подходы по дням недели">
       ${week.days.map((day, index) => `<button type="button" class="weekly-bar" data-action="load-day" data-id="${day.date}"
         aria-controls="daily-load" aria-pressed="${day === selected}"
-        aria-label="${formatDate(day.date)} — ${number(values[index])} ${kg ? 'кг' : 'балл.'}">
-        <span class="weekly-value">${values[index] >= 1000 ? compactLoad.format(values[index]) : number(values[index])}</span>
-        <span class="weekly-track" aria-hidden="true"><span style="--bar-height:${100 * values[index] / max}%"></span></span>
+        aria-label="${formatDate(day.date)} — ${plural(day.sets, 'подход', 'подхода', 'подходов')}">
+        <span class="weekly-value">${day.sets >= 1000 ? compactLoad.format(day.sets) : number(day.sets)}</span>
+        <span class="weekly-track" aria-hidden="true"><span style="--bar-height:${100 * day.sets / max}%"></span></span>
         <time datetime="${day.date}">${Number(day.date.slice(-2))}</time><span>${weekdays[index]}</span>
       </button>`).join('')}
     </div>
-    <div id="daily-load" ${selected ? '' : 'hidden'}>${selected ? `<h3>Нагрузка за ${formatDate(selected.date)}</h3>
-      <p class="muted">Всего по группам — ${number(values[week.days.indexOf(selected)])} ${kg ? 'кг' : 'балл.'}</p>
-      ${loadTable(selected[field], kg)}` : ''}</div>
+    <div id="daily-load" ${selected ? '' : 'hidden'}>${selected ? `<h3>Подходы за ${formatDate(selected.date)}</h3>
+      <p class="muted">Всего — ${plural(selected.sets, 'подход', 'подхода', 'подходов')}</p>
+      ${dailyMuscleTable(selected)}` : ''}</div>
     ${loadMethod(true)}
   </section>`;
+}
+
+function dailyMuscleTable({ directSets, indirectSets }) {
+  const ranked = Object.keys(MUSCLES).sort((a, b) =>
+    directSets[b] + indirectSets[b] - directSets[a] - indirectSets[a]);
+  return `<table class="muscle-table">
+    <thead><tr><th scope="col">Группа мышц</th><th scope="col">Прямые</th>
+      <th scope="col" aria-label="Вспомогательные"><abbr title="Вспомогательные">Вспом.</abbr></th></tr></thead>
+    <tbody>${ranked.map(key => `<tr><th scope="row">${MUSCLES[key]}</th>
+      <td>${number(directSets[key])}</td><td>${number(indirectSets[key])}</td></tr>`).join('')}</tbody>
+  </table>`;
 }
 
 function loadView(stats, unit) {
@@ -331,10 +339,10 @@ function loadTable(values, kg) {
 function loadMethod(weekly = false) {
   return `<details class="method load-method">
       <summary class="button secondary">${icon('info', 18)} Как считаем ${icon('next', 14)}</summary>
-      <p>Один подход даёт 1 балл каждой основной группе и 0,5 каждой вспомогательной.</p>
+      ${weekly ? `<p>На графике каждый записанный подход учитывается один раз, включая подходы без веса.</p>
+      <p>В таблице за день подход засчитывается как прямой для каждой основной группы упражнения и как вспомогательный для каждой вспомогательной группы.</p>` : `<p>Один подход даёт 1 балл каждой основной группе и 0,5 каждой вспомогательной.</p>
       <p>В кг считаем объём: вес × повторы. Для основной группы засчитывается весь объём подхода, для вспомогательной — половина. Поэтому значения по мышцам могут пересекаться.</p>
-      ${weekly ? '<p>Высота столбца показывает сумму нагрузки по всем группам за день.</p>' : ''}
-      <p>При 0 кг подход даёт баллы. Длина полос показывает нагрузку относительно самой нагруженной группы.</p>
+      <p>При 0 кг подход даёт баллы. Длина полос показывает нагрузку относительно самой нагруженной группы.</p>`}
     </details>`;
 }
 
